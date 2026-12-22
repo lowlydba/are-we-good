@@ -15,6 +15,7 @@ import {
   shouldRecommendUbuntuSlim,
   deriveCheckName,
   deriveHeadSha,
+  renderBanner,
   type Outcome,
   type JobDetail,
 } from "./index.ts";
@@ -94,35 +95,6 @@ function logDebugDetails(outcome: Outcome): void {
   }
 
   core.debug(`[are-we-good] Final result: ${outcome.result}`);
-}
-
-const ANSI_GREEN = "\x1b[92m";
-const ANSI_RED = "\x1b[91m";
-const ANSI_RESET = "\x1b[0m";
-
-const GOOD_BANNER = [
-  " ██████╗  ██████╗  ██████╗ ██████╗ ",
-  "██╔════╝ ██╔═══██╗██╔═══██╗██╔══██╗",
-  "██║  ███╗██║   ██║██║   ██║██║  ██║",
-  "██║   ██║██║   ██║██║   ██║██║  ██║",
-  "╚██████╔╝╚██████╔╝╚██████╔╝██████╔╝",
-  " ╚═════╝  ╚═════╝  ╚═════╝ ╚═════╝ ",
-];
-
-const NOT_GOOD_BANNER = [
-  "███╗   ██╗ ██████╗ ████████╗     ██████╗  ██████╗  ██████╗ ██████╗ ",
-  "████╗  ██║██╔═══██╗╚══██╔══╝    ██╔════╝ ██╔═══██╗██╔═══██╗██╔══██╗",
-  "██╔██╗ ██║██║   ██║   ██║       ██║  ███╗██║   ██║██║   ██║██║  ██║",
-  "██║╚██╗██║██║   ██║   ██║       ██║   ██║██║   ██║██║   ██║██║  ██║",
-  "██║ ╚████║╚██████╔╝   ██║       ╚██████╔╝╚██████╔╝╚██████╔╝██████╔╝",
-  "╚═╝  ╚═══╝ ╚═════╝    ╚═╝        ╚═════╝  ╚═════╝  ╚═════╝ ╚═════╝ ",
-];
-
-function printFinalBanner(result: "success" | "failure"): void {
-  const banner = result === "success" ? GOOD_BANNER : NOT_GOOD_BANNER;
-  const color = result === "success" ? ANSI_GREEN : ANSI_RED;
-  const coloredBanner = banner.map((line) => `${color}${line}${ANSI_RESET}`).join("\n");
-  console.log(`\n${coloredBanner}`);
 }
 
 /** ─── Runner notices ────────────────────────────────────────────────────── */
@@ -283,10 +255,10 @@ async function main(): Promise<void> {
       core.setFailed(outcome.message);
     }
 
-    printFinalBanner(outcome.result);
+    console.log(`\n${renderBanner(outcome.result)}`);
   } catch (err) {
     core.setFailed(`are-we-good: ${err}`);
-    printFinalBanner("failure");
+    console.log(`\n${renderBanner("failure")}`);
   }
 }
 

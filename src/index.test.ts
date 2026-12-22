@@ -6,7 +6,22 @@ import {
   shouldRecommendUbuntuSlim,
   deriveCheckName,
   deriveHeadSha,
+  renderBanner,
 } from "./index.ts";
+
+describe("renderBanner", () => {
+  it("draws solid cells in equal-width rows for both results", () => {
+    for (const result of ["success", "failure"] as const) {
+      // eslint-disable-next-line no-control-regex
+      const rows = renderBanner(result)
+        .replace(/\x1b\[[\d;]*m/g, "")
+        .split("\n");
+      assert.equal(rows.length, 5);
+      assert.equal(new Set(rows.map((r) => r.length)).size, 1);
+      assert.match(rows.join(""), /^[▀ ]+$/);
+    }
+  });
+});
 
 /** Builds the JSON string that `toJSON(needs)` produces in a calling workflow. */
 function makeJobs(map: Record<string, string>): string {

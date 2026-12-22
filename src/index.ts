@@ -156,6 +156,41 @@ export function deriveHeadSha(env: HeadShaEnv, pullRequestHeadSha?: string): str
   return env.GITHUB_SHA;
 }
 
+/** ─── Final banner ──────────────────────────────────────────────────────── */
+
+/** 5-row pixel font, covering only the letters in "GOOD" and "NOT GOOD". */
+const FONT: Readonly<Record<string, ReadonlyArray<string>>> = {
+  G: [".###", "#...", "#.##", "#..#", ".###"],
+  O: [".##.", "#..#", "#..#", "#..#", ".##."],
+  D: ["###.", "#..#", "#..#", "#..#", "###."],
+  N: ["#..#", "##.#", "#.##", "#..#", "#..#"],
+  T: ["#####", "..#..", "..#..", "..#..", "..#.."],
+  " ": [".", ".", ".", ".", "."],
+};
+
+/**
+ * Renders the pass/fail banner using the `solid` target of the pixel sprite
+ * format (https://lowlysre.github.io/gh-pixel-editor/): each filled cell is
+ * `▀` with foreground = background, so the log viewer paints it as a gapless
+ * block. Each pixel is two cells wide to keep it roughly square.
+ */
+export function renderBanner(result: Outcome["result"]): string {
+  const text = result === "success" ? "GOOD" : "NOT GOOD";
+  const color = result === "success" ? 10 : 9; // xterm-256 bright green / red
+  const on = `\x1b[38;5;${color}m\x1b[48;5;${color}m`;
+
+  return [0, 1, 2, 3, 4]
+    .map((y) =>
+      [...text]
+        .map((ch) => FONT[ch][y])
+        .join(".")
+        .replace(/#+|\./g, (run) =>
+          run === "." ? "  " : `${on}${"▀▀".repeat(run.length)}\x1b[0m`,
+        ),
+    )
+    .join("\n");
+}
+
 /** ─── Public API ─────────────────────────────────────────────────────────── */
 
 /**
