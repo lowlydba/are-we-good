@@ -212,7 +212,7 @@ async function maybeCreateCheckRun(outcome: Outcome): Promise<void> {
       return;
     }
 
-    core.info(`are-we-good: Created check run '${name}'.`);
+    core.debug(`are-we-good: Created check run '${name}'.`);
   } catch (err) {
     core.warning(`are-we-good: Failed to create check run '${name}': ${err}`);
   }
