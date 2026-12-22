@@ -168,27 +168,38 @@ const FONT: Readonly<Record<string, ReadonlyArray<string>>> = {
   " ": [".", ".", ".", ".", "."],
 };
 
+/** xterm-256 colours: one per font row, lit from the top, plus the shadow. */
+const BANNER_COLORS = {
+  success: { rows: [120, 83, 46, 40, 34], shadow: 22 },
+  failure: { rows: [217, 210, 203, 196, 160], shadow: 52 },
+} as const;
+
 /**
  * Renders the pass/fail banner using the `solid` target of the pixel sprite
  * format (https://lowlysre.github.io/gh-pixel-editor/): each filled cell is
  * `▀` with foreground = background, so the log viewer paints it as a gapless
  * block. Each pixel is two cells wide to keep it roughly square.
+ *
+ * The shadow sits only below the letters; anywhere else it closes up their
+ * centres.
  */
 export function renderBanner(result: Outcome["result"]): string {
   const text = result === "success" ? "GOOD" : "NOT GOOD";
-  const color = result === "success" ? 10 : 9; // xterm-256 bright green / red
-  const on = `\x1b[38;5;${color}m\x1b[48;5;${color}m`;
+  const { rows, shadow } = BANNER_COLORS[result];
 
-  return [0, 1, 2, 3, 4]
-    .map((y) =>
-      [...text]
-        .map((ch) => FONT[ch][y])
-        .join(".")
-        .replace(/#+|\./g, (run) =>
-          run === "." ? "  " : `${on}${"▀▀".repeat(run.length)}\x1b[0m`,
-        ),
-    )
-    .join("\n");
+  const paint = (y: number, color: number) =>
+    [...text]
+      .map((ch) => FONT[ch][y])
+      .join(".")
+      .replace(/#+|\./g, (run) =>
+        run === "."
+          ? "  "
+          : `\x1b[38;5;${color}m\x1b[48;5;${color}m${"▀▀".repeat(run.length)}\x1b[0m`,
+      );
+
+  const letters = rows.map((color, y) => paint(y, color));
+  // Offset the shadow one cell right, and pad the letters to match its width.
+  return [...letters.map((line) => `${line} `), ` ${paint(rows.length - 1, shadow)}`].join("\n");
 }
 
 /** ─── Public API ─────────────────────────────────────────────────────────── */

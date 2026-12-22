@@ -16,7 +16,7 @@ describe("renderBanner", () => {
       const rows = renderBanner(result)
         .replace(/\x1b\[[\d;]*m/g, "")
         .split("\n");
-      assert.equal(rows.length, 5);
+      assert.equal(rows.length, 6);
       assert.equal(new Set(rows.map((r) => r.length)).size, 1);
       assert.match(rows.join(""), /^[▀ ]+$/);
     }
