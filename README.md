@@ -11,27 +11,9 @@ Aggregates multiple job and matrix statuses into a single pass/fail status check
 - 🔒 single dependency (GitHub's `@actions/core` package)
 - 📌 immutable releases — tags are locked via [repository rulesets](https://github.com/lowlydba/are-we-good/rules)
 
-## Table of Contents <!-- omit in toc -->
+## Usage
 
-- [Tutorial](#tutorial)
-- [How-to Guides](#how-to-guides)
-  - [Allow specific jobs to fail or be cancelled](#allow-specific-jobs-to-fail-or-be-cancelled)
-  - [Require explicit skip allowlists](#require-explicit-skip-allowlists)
-  - [Toggle the step summary and ubuntu-slim notice](#toggle-the-step-summary-and-ubuntu-slim-notice)
-  - [Create a uniquely-named check run](#create-a-uniquely-named-check-run)
-  - [Troubleshoot decisions with debug logs](#troubleshoot-decisions-with-debug-logs)
-- [Reference](#reference)
-  - [Inputs](#inputs)
-  - [Outputs](#outputs)
-  - [Decision table](#decision-table)
-- [Explanation](#explanation)
-  - [Why this action exists](#why-this-action-exists)
-  - [Output](#output)
-- [Related](#related)
-
-## Tutorial
-
-The smallest complete setup: add a final job that depends on your CI jobs, runs `if: always()`, and passes `jobs: ${{ toJSON(needs) }}`.
+Add a final job that depends on your CI jobs, runs `if: always()`, and passes `jobs: ${{ toJSON(needs) }}`.
 
 ```yaml
 jobs:
@@ -53,45 +35,23 @@ jobs:
           jobs: ${{ toJSON(needs) }}
 ```
 
-`are-we-good` now produces a single pass/fail check you can require in branch protection, with a markdown step summary written by default.
+Require the `are-we-good` check in branch protection. It stays the same as jobs and matrix dimensions change.
 
-## How-to Guides
-
-### Allow specific jobs to fail or be cancelled
-
-Use allowlists when some jobs are advisory:
+## Allowlists
 
 ```yaml
 with:
   jobs: ${{ toJSON(needs) }}
   allowed-to-fail: lint
   allowed-to-cancel: lint
-```
-
-### Require explicit skip allowlists
-
-Skipped jobs are accepted for all jobs by default. Set `allowed-to-skip` to require explicit permission per job instead:
-
-```yaml
-with:
-  jobs: ${{ toJSON(needs) }}
   allowed-to-skip: docs-only-job
 ```
 
-### Toggle the step summary and ubuntu-slim notice
+Every job may be skipped by default. Setting `allowed-to-skip` limits skips to the listed jobs.
 
-By default, are-we-good writes a step summary and — since this is a lightweight, mostly I/O-bound action — recommends [`ubuntu-slim`](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) when it detects a GitHub-hosted `ubuntu-latest` runner (the same motivation as [sustainable-npm](https://github.com/lowlydba/sustainable-npm)). Disable either with `"false"`:
+## Uniquely-named check run
 
-```yaml
-with:
-  jobs: ${{ toJSON(needs) }}
-  summary: "false"
-  notify-ubuntu-slim: "false"
-```
-
-### Create a uniquely-named check run
-
-The native check for the `are-we-good` job is named after the job itself, so two workflows that both call this action from a same-named job share one required check — satisfied when _either_ succeeds, not both. Set `create-check-run: "true"` with a `checks: write` permission to create a per-workflow check instead, named `"<workflow name> / are-we-good"` by default:
+The native check is named after the job, so same-named jobs in two workflows share one required check, satisfied when _either_ succeeds. To get a check per workflow, named `"<workflow name> / are-we-good"`, enable `create-check-run`:
 
 ```yaml
 permissions:
@@ -109,15 +69,9 @@ jobs:
           create-check-run: "true"
 ```
 
-Then require the created check (e.g. `"CI / are-we-good"`) in branch protection instead of the job-level one. Set `check-name` to override the default name, or `github-token` to use a token other than `${{ github.token }}`.
+Then require the created check (e.g. `"CI / are-we-good"`) instead of the job-level one.
 
-### Troubleshoot decisions with debug logs
-
-Enable [runner debug logging](https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/enabling-debug-logging) to emit per-job decision logs.
-
-## Reference
-
-### Inputs
+## Inputs
 
 | Input                | Required | Default               | Description                                                                                                         |
 | -------------------- | -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------- |
@@ -126,19 +80,19 @@ Enable [runner debug logging](https://docs.github.com/en/actions/monitoring-and-
 | `allowed-to-cancel`  | no       | `""`                  | Comma-separated job names whose `cancelled` result is acceptable.                                                   |
 | `allowed-to-fail`    | no       | `""`                  | Comma-separated job names whose `failure` result is acceptable.                                                     |
 | `summary`            | no       | `true`                | Set to `false` to disable the markdown step summary table.                                                          |
-| `notify-ubuntu-slim` | no       | `true`                | Set to `false` to disable the ubuntu-slim runner notice.                                                            |
+| `notify-ubuntu-slim` | no       | `true`                | Set to `false` to disable the notice recommending [`ubuntu-slim`](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) on `ubuntu-latest`. |
 | `create-check-run`   | no       | `false`               | Set to `true` to create a uniquely-named check run via the Checks API. Requires `github-token` and `checks: write`. |
 | `check-name`         | no       | `""`                  | Overrides the default `"<workflow name> / are-we-good"` name used when `create-check-run` is enabled.               |
 | `github-token`       | no       | `${{ github.token }}` | Token used to create the check run when `create-check-run` is enabled. Requires `checks: write`.                    |
 
-### Outputs
+## Outputs
 
 | Key           | Value                      |
 | ------------- | -------------------------- |
 | `result`      | `"success"` \| `"failure"` |
 | `are-we-good` | `"true"` \| `"false"`      |
 
-### Decision table
+## Decision table
 
 | Result      | Default behavior   | Override input      |
 | ----------- | ------------------ | ------------------- |
@@ -147,30 +101,9 @@ Enable [runner debug logging](https://docs.github.com/en/actions/monitoring-and-
 | `cancelled` | ❌ fails           | `allowed-to-cancel` |
 | `failure`   | ❌ fails           | `allowed-to-fail`   |
 
-## Explanation
+## Output
 
-### Why this action exists
-
-The usual native approach — a final job with `if: always()` and `${{ contains(needs.*.result, 'failure') }}` — treats every skipped or cancelled job as a failure unless you hand-write a conditional for each one, and it grows fragile once you add matrix jobs, path-filtered jobs, or advisory jobs that are allowed to fail. It also produces no per-job breakdown, so there's no visibility into which job caused the failure.
-
-are-we-good replaces that pattern with one action: allowlists for skipped/cancelled/failed jobs, a step summary table, and per-job debug logs when runner debug mode is on.
-
-It also stabilizes branch protection. GitHub requires listing every required check by name, and [matrix build](https://docs.github.com/en/actions/using-jobs/using-a-matrix-for-your-jobs) job names include the matrix values — so that list grows every time a dimension changes. are-we-good reports one named check regardless of how many jobs feed into it, so branch protection stays stable as the matrix evolves. The same applies to monorepos: path-filtered jobs may be skipped on a given PR yet still be required — since are-we-good accepts skipped jobs by default, filtered jobs never block a merge.
-
-One caveat: that single check is named after the job that runs this action, not the action itself — see [Create a uniquely-named check run](#create-a-uniquely-named-check-run) if multiple workflows share a job name.
-
-### Output
-
-A markdown step summary is written by default:
-
-| Job          | Result     | Allowed   |
-| ------------ | ---------- | --------- |
-| `build-test` | ✅ success | ✅ passed |
-| `lint`       | ✅ success | ✅ passed |
-
-> are-we-good: ✅ All jobs passed.
-
-The final result is also printed to the log:
+Each run writes a step summary table and prints the result to the log. [Runner debug logging](https://docs.github.com/en/actions/monitoring-and-troubleshooting-workflows/enabling-debug-logging) adds per-job decisions.
 
 ![log output screenshot](assets/log-output-screenshot.png)
 
