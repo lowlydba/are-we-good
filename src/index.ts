@@ -168,10 +168,10 @@ const FONT: Readonly<Record<string, ReadonlyArray<string>>> = {
   " ": [".", ".", ".", ".", "."],
 };
 
-/** xterm-256 colours: one per font row, lit from the top, plus the shadow. */
+/** xterm-256 colours, one per font row, lit from the top. */
 const BANNER_COLORS = {
-  success: { rows: [120, 83, 46, 40, 34], shadow: 22 },
-  failure: { rows: [217, 210, 203, 196, 160], shadow: 52 },
+  success: [120, 83, 46, 40, 34],
+  failure: [217, 210, 203, 196, 160],
 } as const;
 
 /**
@@ -179,27 +179,22 @@ const BANNER_COLORS = {
  * format (https://lowlysre.github.io/gh-pixel-editor/): each filled cell is
  * `▀` with foreground = background, so the log viewer paints it as a gapless
  * block. Each pixel is two cells wide to keep it roughly square.
- *
- * The shadow sits only below the letters; anywhere else it closes up their
- * centres.
  */
 export function renderBanner(result: Outcome["result"]): string {
   const text = result === "success" ? "GOOD" : "NOT GOOD";
-  const { rows, shadow } = BANNER_COLORS[result];
 
-  const paint = (y: number, color: number) =>
-    [...text]
-      .map((ch) => FONT[ch][y])
-      .join(".")
-      .replace(/#+|\./g, (run) =>
-        run === "."
-          ? "  "
-          : `\x1b[38;5;${color}m\x1b[48;5;${color}m${"▀▀".repeat(run.length)}\x1b[0m`,
-      );
-
-  const letters = rows.map((color, y) => paint(y, color));
-  // Offset the shadow one cell right, and pad the letters to match its width.
-  return [...letters.map((line) => `${line} `), ` ${paint(rows.length - 1, shadow)}`].join("\n");
+  return BANNER_COLORS[result]
+    .map((color, y) =>
+      [...text]
+        .map((ch) => FONT[ch][y])
+        .join(".")
+        .replace(/#+|\./g, (run) =>
+          run === "."
+            ? "  "
+            : `\x1b[38;5;${color}m\x1b[48;5;${color}m${"▀▀".repeat(run.length)}\x1b[0m`,
+        ),
+    )
+    .join("\n");
 }
 
 /** ─── Public API ─────────────────────────────────────────────────────────── */
