@@ -1,32 +1,53 @@
 version: 2
 
+# One cross-ecosystem PR for minor/patch updates and one for major updates.
+multi-ecosystem-groups:
+  minor-patch:
+    schedule:
+      interval: weekly
+      day: monday
+  major:
+    schedule:
+      interval: weekly
+      day: monday
+
 updates:
   - package-ecosystem: npm
     directory: /
-    schedule:
-      interval: weekly
-      day: monday
+    patterns: ["*"]
+    multi-ecosystem-group: minor-patch
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 5
-    groups:
-      npm-minor-patch:
-        applies-to: version-updates
-        update-types:
-          - "minor"
-          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-      day: monday
+    patterns: ["*"]
+    multi-ecosystem-group: minor-patch
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 5
-    groups:
-      gha-minor-patch:
-        applies-to: version-updates
-        update-types:
-          - "minor"
-          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: major
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: major
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
